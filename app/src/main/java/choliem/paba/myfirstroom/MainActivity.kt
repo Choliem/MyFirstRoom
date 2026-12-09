@@ -14,6 +14,7 @@ import choliem.paba.myfirstroom.databinding.ActivityMainBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -37,6 +38,21 @@ class MainActivity : AppCompatActivity() {
         adapterN = adapterNote(arNote)
         binding.rvNotes.layoutManager = LinearLayoutManager(this)
         binding.rvNotes.adapter = adapterN
+
+        adapterN.setOnItemClickCallBack(
+            object : adapterNote.OnItemClickCallback {
+                override fun delData(note: Note) {
+                    CoroutineScope(Dispatchers.IO).async {
+                        DB.noteDao().delete(note)
+                        val note = DB.noteDao().selectAll()
+                        Log.d("data ROOM", note.toString())
+
+                        withContext(Dispatchers.Main) {
+                            adapterN.isiData(note)
+                        }
+                    }
+                }
+            })
 
         binding.fabAdd.setOnClickListener {
             startActivity(Intent(this, TambahData::class.java))
